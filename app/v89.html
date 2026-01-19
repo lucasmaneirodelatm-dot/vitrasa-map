@@ -1,0 +1,2773 @@
+<!doctype html>
+<html lang="es" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VITRASA Pro - Sistema Profesional de Transporte</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 440px;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(20px);
+            box-shadow: 4px 0 30px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            overflow: hidden;
+            border-right: 1px solid rgba(102, 126, 234, 0.2);
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 25px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+            animation: pulse 6s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.5; }
+            50% { transform: scale(1.2) rotate(180deg); opacity: 0.8; }
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 2.2rem;
+            font-weight: 900;
+            position: relative;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.3);
+            letter-spacing: -1.5px;
+        }
+
+        .header p {
+            margin: 10px 0 0 0;
+            opacity: 0.95;
+            font-size: 0.95rem;
+            position: relative;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        /* Tabs */
+        .tabs-container {
+            display: flex;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-bottom: 3px solid rgba(255, 255, 255, 0.3);
+            overflow-x: auto;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.15);
+        }
+
+        .tab {
+            flex: 1;
+            min-width: 85px;
+            padding: 16px 12px;
+            text-align: center;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 13px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.75);
+            white-space: nowrap;
+            position: relative;
+        }
+
+        .tab::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: white;
+            transform: scaleX(0);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .tab.active {
+            color: white;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .tab.active::before {
+            transform: scaleX(1);
+        }
+
+        .tab:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+        }
+
+        /* Content */
+        .content {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+        }
+
+        .content::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .content::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            border: 2px solid #f1f1f1;
+        }
+
+        .content::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeInUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Section */
+        .section {
+            margin-bottom: 28px;
+            background: white;
+            padding: 22px;
+            border-radius: 14px;
+            border: 1px solid rgba(102, 126, 234, 0.12);
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .section:hover {
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.18);
+            transform: translateY(-2px);
+        }
+
+        .section h3 {
+            margin: 0 0 20px 0;
+            color: #667eea;
+            font-size: 1.25rem;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 12px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 700;
+            color: #4a5568;
+            font-size: 13px;
+            letter-spacing: 0.3px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 13px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 14px;
+            box-sizing: border-box;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-family: inherit;
+            background: #fafafa;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.12);
+            transform: translateY(-1px);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+            padding: 12px;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+            border-radius: 10px;
+            border: 2px solid transparent;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .checkbox-group:hover {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            border-color: #667eea;
+            transform: translateX(4px);
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 22px;
+            height: 22px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            cursor: pointer;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        /* Buttons */
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 700;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.35);
+            letter-spacing: 0.3px;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.45);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            background: linear-gradient(135deg, #cbd5e0 0%, #a0aec0 100%);
+            cursor: not-allowed;
+            opacity: 0.6;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .btn-small {
+            padding: 8px 14px;
+            font-size: 12px;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f56565 0%, #c53030 100%);
+            box-shadow: 0 4px 15px rgba(245, 101, 101, 0.35);
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            box-shadow: 0 8px 25px rgba(245, 101, 101, 0.45);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #48bb78 0%, #2f855a 100%);
+            box-shadow: 0 4px 15px rgba(72, 187, 120, 0.35);
+        }
+
+        .btn-success:hover:not(:disabled) {
+            box-shadow: 0 8px 25px rgba(72, 187, 120, 0.45);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+            box-shadow: 0 4px 15px rgba(237, 137, 54, 0.35);
+        }
+
+        .btn-warning:hover:not(:disabled) {
+            box-shadow: 0 8px 25px rgba(237, 137, 54, 0.45);
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, #4299e1 0%, #2b6cb0 100%);
+            box-shadow: 0 4px 15px rgba(66, 153, 225, 0.35);
+        }
+
+        .btn-info:hover:not(:disabled) {
+            box-shadow: 0 8px 25px rgba(66, 153, 225, 0.45);
+        }
+
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 22px;
+            border-radius: 14px;
+            color: white;
+            text-align: center;
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.35);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 70%);
+            animation: statGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes statGlow {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.6; }
+        }
+
+        .stat-card:hover {
+            transform: translateY(-6px) scale(1.03);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.45);
+        }
+
+        .stat-card.green {
+            background: linear-gradient(135deg, #48bb78 0%, #2f855a 100%);
+            box-shadow: 0 6px 20px rgba(72, 187, 120, 0.35);
+        }
+
+        .stat-card.orange {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+            box-shadow: 0 6px 20px rgba(237, 137, 54, 0.35);
+        }
+
+        .stat-card.red {
+            background: linear-gradient(135deg, #f56565 0%, #c53030 100%);
+            box-shadow: 0 6px 20px rgba(245, 101, 101, 0.35);
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: 900;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.25);
+            position: relative;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            opacity: 0.95;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            font-weight: 700;
+            position: relative;
+        }
+
+        /* Lists */
+        .stops-list, .lines-list {
+            max-height: 450px;
+            overflow-y: auto;
+        }
+
+        .stop-item, .line-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #ffffff 0%, #fafafa 100%);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .stop-item:hover, .line-item:hover {
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.2);
+            border-color: #667eea;
+            transform: translateX(6px);
+            background: white;
+        }
+
+        .stop-info, .line-info {
+            flex: 1;
+        }
+
+        .stop-name, .line-name {
+            font-weight: 800;
+            margin-bottom: 8px;
+            font-size: 15px;
+            color: #2d3748;
+        }
+
+        .stop-code {
+            font-size: 11px;
+            color: #667eea;
+            font-weight: 800;
+            margin-bottom: 4px;
+            background: rgba(102, 126, 234, 0.12);
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 6px;
+        }
+
+        .stop-coords {
+            font-size: 11px;
+            color: #718096;
+            font-weight: 500;
+        }
+
+        .stop-facilities {
+            margin-top: 12px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .facility-icon {
+            font-size: 15px;
+            padding: 5px 10px;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.12) 0%, rgba(118, 75, 162, 0.12) 100%);
+            border-radius: 8px;
+            border: 1px solid #667eea;
+        }
+
+        .line-color {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            margin-right: 14px;
+            border: 3px solid white;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.25);
+        }
+
+        .line-details {
+            font-size: 11px;
+            color: #718096;
+            margin-top: 6px;
+            font-weight: 600;
+        }
+
+        /* Instructions */
+        .instructions {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.12) 0%, rgba(118, 75, 162, 0.12) 100%);
+            border-left: 5px solid #667eea;
+            padding: 20px;
+            margin-bottom: 22px;
+            border-radius: 10px;
+        }
+
+        .instructions h4 {
+            margin: 0 0 14px 0;
+            color: #667eea;
+            font-weight: 800;
+            font-size: 15px;
+        }
+
+        .instructions ul {
+            margin: 0;
+            padding-left: 22px;
+        }
+
+        .instructions li {
+            margin-bottom: 8px;
+            color: #4a5568;
+            font-weight: 600;
+            line-height: 1.6;
+        }
+
+        /* Map */
+        .map-container {
+            flex: 1;
+            position: relative;
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+
+        .map-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(15px);
+            padding: 16px;
+            border-radius: 14px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+        }
+
+        .map-controls button {
+            display: block;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .map-controls button:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Alert */
+        .alert {
+            position: fixed;
+            top: 25px;
+            right: 25px;
+            padding: 18px 28px;
+            border-radius: 12px;
+            color: white;
+            font-weight: 700;
+            z-index: 10000;
+            transform: translateX(500px);
+            transition: transform 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.35);
+            letter-spacing: 0.3px;
+        }
+
+        .alert.show {
+            transform: translateX(0);
+        }
+
+        .alert.success {
+            background: linear-gradient(135deg, #48bb78 0%, #2f855a 100%);
+        }
+        .alert.error {
+            background: linear-gradient(135deg, #f56565 0%, #c53030 100%);
+        }
+        .alert.info {
+            background: linear-gradient(135deg, #4299e1 0%, #2b6cb0 100%);
+        }
+        .alert.warning {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.75);
+            z-index: 10000;
+            backdrop-filter: blur(8px);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 35px;
+            border-radius: 18px;
+            width: 90%;
+            max-width: 700px;
+            max-height: 85%;
+            overflow-y: auto;
+            box-shadow: 0 25px 70px rgba(0,0,0,0.5);
+            animation: slideUp 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translate(-50%, -40%);
+                opacity: 0;
+            }
+            to {
+                transform: translate(-50%, -50%);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid #e2e8f0;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            color: #667eea;
+            font-weight: 900;
+            font-size: 1.6rem;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 36px;
+            cursor: pointer;
+            color: #a0aec0;
+            line-height: 1;
+            padding: 0;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .close-modal:hover {
+            background: rgba(245, 101, 101, 0.15);
+            color: #f56565;
+            transform: rotate(90deg);
+        }
+
+        /* Real-time Panel */
+        .real-time-panel {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.12) 0%, rgba(118, 75, 162, 0.12) 100%);
+            padding: 24px;
+            border-radius: 14px;
+            border: 3px solid #667eea;
+            margin-bottom: 22px;
+        }
+
+        .time-display {
+            text-align: center;
+            font-size: 42px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 16px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            letter-spacing: 2px;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-top: 16px;
+        }
+
+        .speed-control input[type="range"] {
+            flex: 1;
+            height: 8px;
+            accent-color: #667eea;
+        }
+
+        /* Color Picker */
+        .color-picker {
+            width: 70px;
+            height: 45px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .color-picker:hover {
+            border-color: #667eea;
+            transform: scale(1.05);
+        }
+
+        /* Bus Marker */
+        .bus-marker {
+            animation: busMove 1s ease-in-out;
+        }
+
+        @keyframes busMove {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        /* Schedule Time Chip */
+        .schedule-time {
+            display: inline-block;
+            padding: 6px 12px;
+            margin: 4px;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.12) 0%, rgba(118, 75, 162, 0.12) 100%);
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #667eea;
+            position: relative;
+        }
+
+        .schedule-time button {
+            margin-left: 8px;
+            background: none;
+            border: none;
+            color: #f56565;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 900;
+            padding: 0 4px;
+            transition: all 0.2s;
+        }
+
+        .schedule-time button:hover {
+            transform: scale(1.3);
+            color: #c53030;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: 50%;
+            }
+
+            .map-container {
+                height: 50%;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .stat-value {
+                font-size: 28px;
+            }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="/_sdk/element_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="sidebar">
+   <div class="header">
+    <h1>🚀 VITRASA Pro</h1>
+    <p>Sistema Profesional de Gestión de Transporte</p>
+   </div>
+   <div class="tabs-container">
+    <div class="tab active" data-tab="stops">
+     🚏 Paradas
+    </div>
+    <div class="tab" data-tab="lines">
+     🚌 Líneas
+    </div>
+    <div class="tab" data-tab="simulation">
+     ▶️ Simular
+    </div>
+    <div class="tab" data-tab="analytics">
+     📊 Análisis
+    </div>
+    <div class="tab" data-tab="settings">
+     ⚙️ Ajustes
+    </div>
+   </div>
+   <div class="content"><!-- Tab: Paradas -->
+    <div id="stopsTab" class="tab-content active">
+     <div class="instructions">
+      <h4>📍 Crear Paradas</h4>
+      <ul>
+       <li>Haz clic en el mapa donde quieras la parada</li>
+       <li>Rellena el nombre y código</li>
+       <li>Añade facilidades opcionales</li>
+       <li>Guarda y repite</li>
+      </ul>
+     </div>
+     <div class="section">
+      <h3>➕ Nueva Parada</h3>
+      <div class="form-group"><label>Nombre de la parada *</label> <input type="text" id="stopName" class="form-control" placeholder="Ej: Plaza de España">
+      </div>
+      <div class="form-row">
+       <div class="form-group"><label>Código (C.P.) *</label> <input type="text" id="stopCode" class="form-control" placeholder="Ej: 001">
+       </div>
+       <div class="form-group"><label>Zona Tarifaria</label> <select id="stopZone" class="form-control"> <option value="A">Zona A (Centro)</option> <option value="B">Zona B (Periférica)</option> <option value="C">Zona C (Extrarradio)</option> </select>
+       </div>
+      </div>
+      <div class="form-group"><label>Tipo de Parada</label> <select id="stopType" class="form-control"> <option value="standard">🚏 Estándar</option> <option value="covered">🏠 Cubierta</option> <option value="station">🏢 Estación</option> <option value="terminal">🎯 Terminal</option> </select>
+      </div>
+      <div class="form-group"><label>Instalaciones</label>
+       <div class="checkbox-group"><input type="checkbox" id="hasBench"> <label for="hasBench">🪑 Banco</label>
+       </div>
+       <div class="checkbox-group"><input type="checkbox" id="hasDisplay"> <label for="hasDisplay">📺 Panel informativo</label>
+       </div>
+       <div class="checkbox-group"><input type="checkbox" id="hasLighting"> <label for="hasLighting">💡 Iluminación</label>
+       </div>
+       <div class="checkbox-group"><input type="checkbox" id="hasAccessibility"> <label for="hasAccessibility">♿ Accesible PMR</label>
+       </div>
+      </div>
+      <div class="form-group"><label>Capacidad de espera (personas)</label> <input type="number" id="stopCapacity" class="form-control" value="15" min="5" max="100">
+      </div><button id="saveStop" class="btn" disabled>💾 Guardar Parada</button>
+     </div>
+     <div class="section">
+      <h3>📋 Paradas Creadas (<span id="stopsCount">0</span>)</h3>
+      <div style="margin-bottom: 14px;"><input type="text" id="searchStops" class="form-control" placeholder="🔍 Buscar parada...">
+      </div>
+      <div id="stopsList" class="stops-list">
+       <div style="text-align: center; color: #a0aec0; padding: 35px; font-size: 14px;">
+        <div style="font-size: 48px; margin-bottom: 10px;">
+         🚏
+        </div> Haz clic en el mapa para crear tu primera parada
+       </div>
+      </div>
+     </div>
+    </div><!-- Tab: Líneas -->
+    <div id="linesTab" class="tab-content">
+     <div class="instructions">
+      <h4>🚌 Crear Líneas</h4>
+      <ul>
+       <li>Dale nombre y color a tu línea</li>
+       <li>Elige tipo (circular o ida/vuelta)</li>
+       <li>Selecciona 2+ paradas en orden</li>
+       <li>Opcionalmente dibuja ruta personalizada</li>
+      </ul>
+     </div>
+     <div class="section">
+      <h3>➕ Nueva Línea</h3>
+      <div class="form-row">
+       <div class="form-group"><label>Número/Nombre *</label> <input type="text" id="lineName" class="form-control" placeholder="Ej: L1, 9A">
+       </div>
+       <div class="form-group"><label>Color</label> <input type="color" id="lineColor" class="color-picker" value="#667eea">
+       </div>
+      </div>
+      <div class="form-row">
+       <div class="form-group"><label>Tipo de línea</label> <select id="lineType" class="form-control"> <option value="circular">🔄 Circular</option> <option value="normal">↔️ Ida y Vuelta</option> </select>
+       </div>
+       <div class="form-group"><label>Categoría</label> <select id="lineCategory" class="form-control"> <option value="urban">🏙️ Urbana</option> <option value="interurban">🌍 Interurbana</option> <option value="express">⚡ Exprés</option> <option value="night">🌙 Nocturna</option> </select>
+       </div>
+      </div>
+      <div class="form-group"><label>Frecuencia media (minutos)</label> <input type="number" id="lineFrequency" class="form-control" value="15" min="5" max="120">
+      </div>
+      <div class="form-group"><label>Capacidad del bus (pasajeros)</label> <input type="number" id="busCapacity" class="form-control" value="80" min="20" max="150">
+      </div>
+      <div id="circularConfig">
+       <div class="form-group"><label>Paradas del recorrido (en orden)</label>
+        <div id="circularStopsContainer" style="border: 2px solid #e2e8f0; border-radius: 12px; padding: 16px; min-height: 120px; background: #fafafa;">
+         <div style="text-align: center; color: #a0aec0; padding: 25px; font-size: 13px;">
+          Selecciona paradas haciendo clic en el mapa o desde la lista
+         </div>
+        </div><select id="availableStopsCircular" class="form-control" style="margin-top: 12px;"> <option value="">Añadir parada...</option> </select>
+       </div>
+      </div>
+      <div id="normalConfig" style="display: none;">
+       <div class="form-group"><label>🚌 Paradas de IDA</label>
+        <div id="idaStopsContainer" style="border: 2px solid #e2e8f0; border-radius: 12px; padding: 16px; min-height: 100px; background: rgba(66, 153, 225, 0.05);"></div><select id="availableStopsIda" class="form-control" style="margin-top: 8px;"> <option value="">Añadir parada de ida...</option> </select>
+       </div>
+       <div class="form-group"><label>🔄 Paradas de VUELTA</label>
+        <div id="vueltaStopsContainer" style="border: 2px solid #e2e8f0; border-radius: 12px; padding: 16px; min-height: 100px; background: rgba(237, 137, 54, 0.05);"></div><select id="availableStopsVuelta" class="form-control" style="margin-top: 8px;"> <option value="">Añadir parada de vuelta...</option> </select>
+       </div>
+      </div>
+      <div style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap;"><button id="startDrawing" class="btn btn-info btn-small" disabled>✏️ Dibujar Ruta</button> <button id="autoRoute" class="btn btn-success btn-small" disabled>🗺️ Ruta Auto</button> <button id="saveLine" class="btn" disabled>💾 Guardar Línea</button> <button id="clearLineConfig" class="btn" style="background: linear-gradient(135deg, #a0aec0 0%, #718096 100%);">🗑️ Limpiar</button>
+      </div>
+     </div>
+     <div class="section">
+      <h3>📋 Líneas Creadas (<span id="linesCount">0</span>)</h3>
+      <div id="linesList" class="lines-list">
+       <div style="text-align: center; color: #a0aec0; padding: 35px; font-size: 14px;">
+        <div style="font-size: 48px; margin-bottom: 10px;">
+         🚌
+        </div> No hay líneas creadas todavía
+       </div>
+      </div>
+     </div>
+    </div><!-- Tab: Simulación -->
+    <div id="simulationTab" class="tab-content">
+     <div class="real-time-panel">
+      <h3 style="margin-top: 0; color: #667eea; font-size: 16px;">⏱️ Tiempo de Simulación</h3>
+      <div class="time-display" id="simulationClock">
+       00:00:00
+      </div>
+      <div style="text-align: center; margin-bottom: 18px;">
+       <div id="currentDayIndicator" style="display: inline-block; padding: 12px 20px; background: linear-gradient(135deg, rgba(102, 126, 234, 0.2) 0%, rgba(118, 75, 162, 0.2) 100%); border-radius: 25px; font-size: 13px; font-weight: 800; border: 2px solid #667eea;">
+        📅 <span id="currentDayType"></span>
+       </div>
+      </div>
+      <div class="speed-control"><label style="font-weight: 800; min-width: 140px; color: #4a5568;">Velocidad: <span id="speedValue" style="color: #667eea;">1x</span></label> <input type="range" id="simulationSpeed" min="1" max="60" value="1" step="1">
+      </div>
+      <div style="text-align: center; margin-top: 14px;"><small style="color: #718096; font-weight: 600;">Arrastra para acelerar el tiempo (1x = tiempo real)</small>
+      </div>
+     </div>
+     <div class="stats-grid">
+      <div class="stat-card">
+       <div class="stat-value" id="activeBuses">
+        0
+       </div>
+       <div class="stat-label">
+        Buses Activos
+       </div>
+      </div>
+      <div class="stat-card green">
+       <div class="stat-value" id="totalPassengers">
+        0
+       </div>
+       <div class="stat-label">
+        Pasajeros Totales
+       </div>
+      </div>
+      <div class="stat-card orange">
+       <div class="stat-value" id="avgOccupancy">
+        0%
+       </div>
+       <div class="stat-label">
+        Ocupación Media
+       </div>
+      </div>
+      <div class="stat-card red">
+       <div class="stat-value" id="delayedBuses">
+        0
+       </div>
+       <div class="stat-label">
+        Buses Retrasados
+       </div>
+      </div>
+     </div>
+     <div class="section">
+      <h3>🎮 Control de Simulación</h3>
+      <div style="display: flex; gap: 12px; margin-bottom: 22px; flex-wrap: wrap;"><button id="startSimulation" class="btn btn-success">▶️ Iniciar</button> <button id="pauseSimulation" class="btn btn-warning" disabled>⏸️ Pausar</button> <button id="stopSimulation" class="btn btn-danger" disabled>⏹️ Detener</button> <button id="resetSimulation" class="btn btn-info">🔄 Reiniciar</button>
+      </div>
+      <div class="form-group"><label>Hora de inicio</label> <input type="time" id="startTime" class="form-control" value="07:00">
+      </div>
+      <div class="checkbox-group"><input type="checkbox" id="enableTraffic" checked> <label for="enableTraffic">🚦 Simular tráfico realista</label>
+      </div>
+      <div class="checkbox-group"><input type="checkbox" id="enableIncidents" checked> <label for="enableIncidents">⚠️ Incidencias aleatorias</label>
+      </div>
+      <div class="checkbox-group"><input type="checkbox" id="enableDemand" checked> <label for="enableDemand">👥 Demanda dinámica</label>
+      </div>
+     </div>
+     <div class="section">
+      <h3>🕒 Horarios por Línea</h3><button id="manageSchedules" class="btn btn-info">🕒 Gestionar Horarios</button>
+      <div id="scheduleSummary" style="margin-top: 16px; font-size: 13px; color: #718096;"></div>
+     </div>
+     <div class="section">
+      <h3>📊 Estado del Sistema</h3>
+      <div id="systemStatus" style="font-size: 12px;"></div>
+     </div>
+    </div><!-- Tab: Analytics -->
+    <div id="analyticsTab" class="tab-content">
+     <div class="section">
+      <h3>📊 Estadísticas del Sistema</h3>
+      <canvas id="lineChart" style="max-height: 220px;"></canvas>
+     </div>
+     <div class="section">
+      <h3>🎯 Rendimiento por Línea</h3>
+      <div id="linePerformance"></div>
+     </div>
+     <div class="section">
+      <h3>🚏 Paradas Más Utilizadas</h3>
+      <div id="topStops"></div>
+     </div>
+     <div class="section">
+      <h3>📈 Métricas de Eficiencia</h3>
+      <div class="stats-grid" style="grid-template-columns: 1fr;">
+       <div class="stat-card">
+        <div class="stat-value" id="avgTripTime">
+         0 min
+        </div>
+        <div class="stat-label">
+         Tiempo Medio de Viaje
+        </div>
+       </div>
+       <div class="stat-card green">
+        <div class="stat-value" id="punctuality">
+         0%
+        </div>
+        <div class="stat-label">
+         Puntualidad
+        </div>
+       </div>
+       <div class="stat-card orange">
+        <div class="stat-value" id="totalDistance">
+         0 km
+        </div>
+        <div class="stat-label">
+         Distancia Total
+        </div>
+       </div>
+      </div>
+     </div>
+     <div class="section">
+      <h3>📥 Exportar Informe</h3><button id="exportReport" class="btn">📄 Generar Informe JSON</button>
+     </div>
+    </div><!-- Tab: Settings -->
+    <div id="settingsTab" class="tab-content">
+     <div class="section">
+      <h3>☁️ Sincronización</h3>
+      <div class="form-group"><label>ID de Proyecto</label> <input type="text" id="projectId" class="form-control" placeholder="vitrasa-vigo-2024">
+      </div>
+      <div style="display: flex; gap: 12px;"><button id="saveToCloud" class="btn btn-success">☁️ Guardar</button> <button id="loadFromCloud" class="btn btn-info">📥 Cargar</button>
+      </div>
+     </div>
+     <div class="section">
+      <h3>💾 Gestión de Datos</h3>
+      <div style="display: flex; gap: 12px; margin-bottom: 14px; flex-wrap: wrap;"><button id="exportData" class="btn">📥 Exportar JSON</button> <button id="importData" class="btn">📤 Importar JSON</button>
+      </div><input type="file" id="importFile" accept=".json" style="display: none;"> <button id="clearAllData" class="btn btn-danger">🗑️ Borrar Todo</button>
+     </div>
+     <div class="section">
+      <h3>🎨 Configuración Visual</h3>
+      <div class="form-group"><label>Estilo del mapa</label> <select id="mapStyle" class="form-control"> <option value="osm">🗺️ OpenStreetMap</option> <option value="topo">⛰️ Topográfico</option> <option value="dark">🌙 Oscuro</option> </select>
+      </div>
+      <div class="checkbox-group"><input type="checkbox" id="showStopNames" checked> <label for="showStopNames">Mostrar nombres de paradas</label>
+      </div>
+      <div class="checkbox-group"><input type="checkbox" id="showLineLabels" checked> <label for="showLineLabels">Mostrar etiquetas de líneas</label>
+      </div>
+     </div>
+     <div class="section">
+      <h3>ℹ️ Acerca de</h3>
+      <p style="font-size: 13px; color: #718096; line-height: 1.8;"><strong style="color: #667eea; font-size: 16px; display: block; margin-bottom: 8px;">VITRASA Pro v4.0</strong> Sistema Profesional de Gestión de Transporte Público<br><span style="display: inline-block; margin-top: 8px;">Desarrollado con ♥️ para ciudades inteligentes</span></p>
+     </div>
+    </div>
+   </div>
+  </div>
+  <div class="map-container">
+   <div id="map"></div>
+   <div class="map-controls"><button class="btn btn-small btn-info" id="centerMap">📍 Centrar</button> <button class="btn btn-small btn-success" id="showAllLines">👁️ Ver Todo</button> <button class="btn btn-small btn-warning" id="toggleHeatmap">🔥 Heatmap</button>
+   </div>
+  </div><!-- Modal de Horarios -->
+  <div id="scheduleModal" class="modal">
+   <div class="modal-content">
+    <div class="modal-header">
+     <h3 id="scheduleModalTitle">🕒 Gestión de Horarios</h3><button class="close-modal" onclick="editor.closeScheduleModal()">×</button>
+    </div>
+    <div class="form-group"><label>Línea</label> <select id="scheduleLineSelect" class="form-control"> <option value="">Selecciona una línea</option> </select>
+    </div>
+    <div class="form-group"><label>Tipo de día</label> <select id="scheduleDayType" class="form-control"> <option value="laborables">📅 Laborables (L-V)</option> <option value="sabados">📅 Sábados</option> <option value="domingos">📅 Domingos y Festivos</option> </select>
+    </div>
+    <div class="form-group"><label>Horario de salida (primera parada)</label>
+     <div style="display: flex; gap: 12px;"><input type="time" id="scheduleTime" class="form-control"> <button id="addSchedule" class="btn btn-success">➕ Añadir</button>
+     </div>
+    </div>
+    <div class="form-group"><label>Horarios rápidos</label>
+     <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;"><button class="btn btn-small btn-info" onclick="editor.addQuickSchedule('07:00')">07:00</button> <button class="btn btn-small btn-info" onclick="editor.addQuickSchedule('08:00')">08:00</button> <button class="btn btn-small btn-info" onclick="editor.addQuickSchedule('09:00')">09:00</button> <button class="btn btn-small btn-info" onclick="editor.addQuickSchedule('12:00')">12:00</button> <button class="btn btn-small btn-info" onclick="editor.addQuickSchedule('14:00')">14:00</button> <button class="btn btn-small btn-info" onclick="editor.addQuickSchedule('18:00')">18:00</button> <button class="btn btn-small btn-info" onclick="editor.addQuickSchedule('20:00')">20:00</button> <button class="btn btn-small btn-info" onclick="editor.addQuickSchedule('22:00')">22:00</button>
+     </div>
+    </div>
+    <div class="form-group"><label>Generar horarios automáticos</label>
+     <div style="display: flex; gap: 12px; align-items: flex-end;">
+      <div style="flex: 1;"><label style="font-size: 11px;">Desde</label> <input type="time" id="autoScheduleStart" class="form-control" value="07:00">
+      </div>
+      <div style="flex: 1;"><label style="font-size: 11px;">Hasta</label> <input type="time" id="autoScheduleEnd" class="form-control" value="22:00">
+      </div>
+      <div style="flex: 1;"><label style="font-size: 11px;">Intervalo (min)</label> <input type="number" id="autoScheduleInterval" class="form-control" value="15" min="5" max="60">
+      </div><button class="btn btn-success btn-small" id="generateSchedules">⚡ Generar</button>
+     </div>
+    </div>
+    <div id="currentSchedules" style="margin-top: 22px;">
+     <h4 style="color: #667eea; font-weight: 800; margin-bottom: 14px;">Horarios Configurados</h4>
+     <div id="schedulesList" style="max-height: 320px; overflow-y: auto; border: 2px solid #e2e8f0; border-radius: 12px; padding: 16px; background: #fafafa;"></div>
+    </div>
+   </div>
+  </div>
+  <div id="alert" class="alert"></div>
+  <script>
+        class VitrasaProEditor {
+            constructor() {
+                this.map = null;
+                this.stops = new Map();
+                this.lines = new Map();
+                this.buses = new Map();
+                this.currentTab = 'stops';
+                this.tempMarker = null;
+                this.drawControl = null;
+                this.drawnItems = null;
+                this.currentLine = null;
+                
+                this.currentLineConfig = {
+                    type: 'circular',
+                    circularStops: [],
+                    idaStops: [],
+                    vueltaStops: []
+                };
+                
+                // Simulación
+                this.simulationRunning = false;
+                this.simulationPaused = false;
+                this.simulationInterval = null;
+                this.simulationTime = new Date();
+                this.simulationSpeed = 1;
+                
+                // Estadísticas
+                this.stats = {
+                    totalPassengers: 0,
+                    totalTrips: 0,
+                    totalDistance: 0,
+                    delayedBuses: 0,
+                    stopUsage: new Map()
+                };
+                
+                this.init();
+            }
+
+            init() {
+                this.initMap();
+                this.setupEventListeners();
+                this.updateUI();
+                this.updateCurrentDayIndicator();
+                this.initCharts();
+            }
+
+            initMap() {
+                this.map = L.map('map').setView([42.2406, -8.7207], 13);
+                
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors'
+                }).addTo(this.map);
+
+                this.drawnItems = new L.FeatureGroup();
+                this.map.addLayer(this.drawnItems);
+
+                this.drawControl = new L.Control.Draw({
+                    edit: { featureGroup: this.drawnItems },
+                    draw: {
+                        polygon: false,
+                        rectangle: false,
+                        circle: false,
+                        circlemarker: false,
+                        marker: false,
+                        polyline: {
+                            shapeOptions: { color: '#667eea', weight: 4 }
+                        }
+                    }
+                });
+
+                this.map.on('click', (e) => this.onMapClick(e));
+                this.map.on(L.Draw.Event.CREATED, (e) => this.onDrawCreated(e));
+            }
+
+            setupEventListeners() {
+                document.querySelectorAll('.tab').forEach(tab => {
+                    tab.addEventListener('click', (e) => {
+                        this.switchTab(e.target.dataset.tab);
+                    });
+                });
+
+                document.getElementById('stopName').addEventListener('input', () => this.updateSaveStopButton());
+                document.getElementById('stopCode').addEventListener('input', () => this.updateSaveStopButton());
+                document.getElementById('saveStop').addEventListener('click', () => this.saveStop());
+                document.getElementById('searchStops').addEventListener('input', (e) => this.searchStops(e.target.value));
+
+                document.getElementById('lineName').addEventListener('input', () => this.updateSaveLineButton());
+                document.getElementById('lineType').addEventListener('change', () => this.onLineTypeChange());
+                document.getElementById('availableStopsCircular').addEventListener('change', (e) => {
+                    if (e.target.value) {
+                        this.addStopToRoute('circular', e.target.value);
+                        e.target.value = '';
+                    }
+                });
+                document.getElementById('availableStopsIda').addEventListener('change', (e) => {
+                    if (e.target.value) {
+                        this.addStopToRoute('ida', e.target.value);
+                        e.target.value = '';
+                    }
+                });
+                document.getElementById('availableStopsVuelta').addEventListener('change', (e) => {
+                    if (e.target.value) {
+                        this.addStopToRoute('vuelta', e.target.value);
+                        e.target.value = '';
+                    }
+                });
+                document.getElementById('startDrawing').addEventListener('click', () => this.startDrawing());
+                document.getElementById('autoRoute').addEventListener('click', () => this.generateAutoRoute());
+                document.getElementById('saveLine').addEventListener('click', () => this.saveLine());
+                document.getElementById('clearLineConfig').addEventListener('click', () => this.clearLineConfiguration());
+
+                document.getElementById('startSimulation').addEventListener('click', () => this.startSimulation());
+                document.getElementById('pauseSimulation').addEventListener('click', () => this.pauseSimulation());
+                document.getElementById('stopSimulation').addEventListener('click', () => this.stopSimulation());
+                document.getElementById('resetSimulation').addEventListener('click', () => this.resetSimulation());
+                document.getElementById('simulationSpeed').addEventListener('input', (e) => {
+                    this.simulationSpeed = parseInt(e.target.value);
+                    document.getElementById('speedValue').textContent = `${this.simulationSpeed}x`;
+                });
+                document.getElementById('manageSchedules').addEventListener('click', () => this.openScheduleModal());
+
+                document.getElementById('scheduleLineSelect').addEventListener('change', () => this.updateSchedulesList());
+                document.getElementById('scheduleDayType').addEventListener('change', () => this.updateSchedulesList());
+                document.getElementById('addSchedule').addEventListener('click', () => this.addSchedule());
+                document.getElementById('generateSchedules').addEventListener('click', () => this.generateAutomaticSchedules());
+
+                document.getElementById('saveToCloud').addEventListener('click', () => this.saveToCloud());
+                document.getElementById('loadFromCloud').addEventListener('click', () => this.loadFromCloud());
+                document.getElementById('exportData').addEventListener('click', () => this.exportData());
+                document.getElementById('importData').addEventListener('click', () => document.getElementById('importFile').click());
+                document.getElementById('importFile').addEventListener('change', (e) => this.importData(e.target.files[0]));
+                document.getElementById('clearAllData').addEventListener('click', () => this.clearAllData());
+                document.getElementById('exportReport').addEventListener('click', () => this.exportReport());
+
+                document.getElementById('centerMap').addEventListener('click', () => this.centerMap());
+                document.getElementById('showAllLines').addEventListener('click', () => this.showAllLines());
+                document.getElementById('toggleHeatmap').addEventListener('click', () => this.toggleHeatmap());
+            }
+
+            switchTab(tabName) {
+                this.currentTab = tabName;
+                
+                document.querySelectorAll('.tab').forEach(tab => {
+                    tab.classList.toggle('active', tab.dataset.tab === tabName);
+                });
+
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                document.getElementById(tabName + 'Tab').classList.add('active');
+
+                if (tabName === 'lines') {
+                    this.map.addControl(this.drawControl);
+                } else {
+                    this.map.removeControl(this.drawControl);
+                }
+
+                if (tabName === 'analytics') {
+                    this.updateAnalytics();
+                }
+                
+                if (tabName === 'simulation') {
+                    this.updateScheduleSummary();
+                }
+            }
+
+            onMapClick(e) {
+                if (this.currentTab === 'stops') {
+                    this.addTempStop(e.latlng);
+                }
+            }
+
+            addTempStop(latlng) {
+                this.clearTempMarker();
+                
+                this.tempMarker = L.marker(latlng, {
+                    icon: L.icon({
+                        iconUrl: 'data:image/svg+xml;base64,' + btoa(`
+                            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="45" viewBox="0 0 28 45">
+                                <defs>
+                                    <filter id="shadow">
+                                        <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.4"/>
+                                    </filter>
+                                </defs>
+                                <path fill="#ff6b6b" stroke="#fff" stroke-width="2" d="M14 0C7 0 1 6 1 14c0 14 13 31 13 31s13-17 13-31c0-8-6-14-13-14z" filter="url(#shadow)"/>
+                                <circle fill="#fff" cx="14" cy="14" r="7"/>
+                                <circle fill="#ff6b6b" cx="14" cy="14" r="4"/>
+                            </svg>
+                        `),
+                        iconSize: [28, 45],
+                        iconAnchor: [14, 45]
+                    })
+                }).addTo(this.map);
+
+                this.tempMarker.bindPopup('📍 Nueva parada - Completa los datos').openPopup();
+                this.updateSaveStopButton();
+            }
+
+            clearTempMarker() {
+                if (this.tempMarker) {
+                    this.map.removeLayer(this.tempMarker);
+                    this.tempMarker = null;
+                }
+                this.updateSaveStopButton();
+            }
+
+            updateSaveStopButton() {
+                const name = document.getElementById('stopName').value.trim();
+                const code = document.getElementById('stopCode').value.trim();
+                const hasMarker = this.tempMarker !== null;
+                document.getElementById('saveStop').disabled = !name || !code || !hasMarker;
+            }
+
+            saveStop() {
+                const name = document.getElementById('stopName').value.trim();
+                const code = document.getElementById('stopCode').value.trim();
+                const zone = document.getElementById('stopZone').value;
+                const type = document.getElementById('stopType').value;
+                const capacity = parseInt(document.getElementById('stopCapacity').value);
+                
+                if (!name || !code || !this.tempMarker) return;
+
+                const facilities = [];
+                if (document.getElementById('hasBench').checked) facilities.push('bench');
+                if (document.getElementById('hasDisplay').checked) facilities.push('display');
+                if (document.getElementById('hasLighting').checked) facilities.push('lighting');
+                if (document.getElementById('hasAccessibility').checked) facilities.push('accessibility');
+
+                const latlng = this.tempMarker.getLatLng();
+                const stopId = `stop_${Date.now()}`;
+
+                const marker = L.marker(latlng, {
+                    icon: L.icon({
+                        iconUrl: 'data:image/svg+xml;base64,' + btoa(`
+                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="48" viewBox="0 0 32 48">
+                                <defs>
+                                    <linearGradient id="stopGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+                                        <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+                                    </linearGradient>
+                                    <filter id="shadow">
+                                        <feDropShadow dx="0" dy="3" stdDeviation="4" flood-opacity="0.5"/>
+                                    </filter>
+                                </defs>
+                                <path fill="url(#stopGrad)" stroke="#fff" stroke-width="2" d="M16 0C8 0 2 6 2 15c0 15 14 33 14 33s14-18 14-33c0-9-6-15-14-15z" filter="url(#shadow)"/>
+                                <circle fill="#fff" cx="16" cy="15" r="9"/>
+                                <text x="16" y="19" text-anchor="middle" fill="#667eea" font-size="9" font-weight="bold">${code}</text>
+                            </svg>
+                        `),
+                        iconSize: [32, 48],
+                        iconAnchor: [16, 48]
+                    })
+                }).addTo(this.map);
+
+                marker.bindPopup(`
+                    <strong style="color: #667eea;">${name}</strong><br>
+                    <strong>C.P.:</strong> ${code}<br>
+                    <strong>Zona:</strong> ${zone}<br>
+                    <strong>Tipo:</strong> ${this.getStopTypeName(type)}<br>
+                    <strong>Capacidad:</strong> ${capacity} personas<br>
+                    ${facilities.length > 0 ? '<strong>Instalaciones:</strong> ' + this.getFacilitiesIcons(facilities) : ''}
+                `);
+
+                this.stops.set(stopId, {
+                    id: stopId,
+                    name: name,
+                    code: code,
+                    zone: zone,
+                    type: type,
+                    capacity: capacity,
+                    facilities: facilities,
+                    coordinates: [latlng.lat, latlng.lng],
+                    marker: marker,
+                    usage: 0
+                });
+
+                document.getElementById('stopName').value = '';
+                document.getElementById('stopCode').value = '';
+                document.getElementById('stopCapacity').value = '15';
+                document.getElementById('hasBench').checked = false;
+                document.getElementById('hasDisplay').checked = false;
+                document.getElementById('hasLighting').checked = false;
+                document.getElementById('hasAccessibility').checked = false;
+                
+                this.clearTempMarker();
+                this.updateUI();
+                this.showAlert(`✅ Parada "${name}" (${code}) guardada correctamente`, 'success');
+            }
+
+            getStopTypeName(type) {
+                const types = {
+                    standard: '🚏 Estándar',
+                    covered: '🏠 Cubierta',
+                    station: '🏢 Estación',
+                    terminal: '🎯 Terminal'
+                };
+                return types[type] || type;
+            }
+
+            getFacilitiesIcons(facilities) {
+                const icons = {
+                    bench: '🪑',
+                    display: '📺',
+                    lighting: '💡',
+                    accessibility: '♿'
+                };
+                return facilities.map(f => icons[f] || f).join(' ');
+            }
+
+            deleteStop(stopId) {
+                const stop = this.stops.get(stopId);
+                if (stop) {
+                    this.map.removeLayer(stop.marker);
+                    this.stops.delete(stopId);
+                    this.updateUI();
+                    this.showAlert(`🗑️ Parada "${stop.name}" eliminada`, 'info');
+                }
+            }
+
+            searchStops(query) {
+                const lowerQuery = query.toLowerCase();
+                const filteredStops = Array.from(this.stops.values()).filter(stop => 
+                    stop.name.toLowerCase().includes(lowerQuery) || 
+                    stop.code.toLowerCase().includes(lowerQuery)
+                );
+                this.updateStopsList(filteredStops);
+            }
+
+            onLineTypeChange() {
+                const lineType = document.getElementById('lineType').value;
+                this.currentLineConfig.type = lineType;
+                
+                document.getElementById('circularConfig').style.display = lineType === 'circular' ? 'block' : 'none';
+                document.getElementById('normalConfig').style.display = lineType === 'normal' ? 'block' : 'none';
+                
+                this.clearLineConfiguration();
+                this.updateSaveLineButton();
+            }
+
+            addStopToRoute(routeType, stopId) {
+                const stop = this.stops.get(stopId);
+                if (!stop) return;
+
+                let targetArray;
+                switch (routeType) {
+                    case 'circular':
+                        targetArray = this.currentLineConfig.circularStops;
+                        break;
+                    case 'ida':
+                        targetArray = this.currentLineConfig.idaStops;
+                        break;
+                    case 'vuelta':
+                        targetArray = this.currentLineConfig.vueltaStops;
+                        break;
+                    default:
+                        return;
+                }
+
+                if (targetArray.includes(stopId)) {
+                    this.showAlert('Esta parada ya está en el recorrido', 'warning');
+                    return;
+                }
+
+                targetArray.push(stopId);
+                this.updateRouteDisplay();
+                this.updateSaveLineButton();
+                this.showAlert(`✓ Parada "${stop.name}" añadida`, 'success');
+            }
+
+            removeStopFromRoute(routeType, stopId) {
+                let targetArray;
+                switch (routeType) {
+                    case 'circular':
+                        targetArray = this.currentLineConfig.circularStops;
+                        break;
+                    case 'ida':
+                        targetArray = this.currentLineConfig.idaStops;
+                        break;
+                    case 'vuelta':
+                        targetArray = this.currentLineConfig.vueltaStops;
+                        break;
+                    default:
+                        return;
+                }
+
+                const index = targetArray.indexOf(stopId);
+                if (index > -1) {
+                    targetArray.splice(index, 1);
+                    this.updateRouteDisplay();
+                    this.updateSaveLineButton();
+                }
+            }
+
+            moveStopInRoute(routeType, stopId, direction) {
+                let targetArray;
+                switch (routeType) {
+                    case 'circular':
+                        targetArray = this.currentLineConfig.circularStops;
+                        break;
+                    case 'ida':
+                        targetArray = this.currentLineConfig.idaStops;
+                        break;
+                    case 'vuelta':
+                        targetArray = this.currentLineConfig.vueltaStops;
+                        break;
+                    default:
+                        return;
+                }
+
+                const index = targetArray.indexOf(stopId);
+                if (index === -1) return;
+
+                const newIndex = direction === 'up' ? index - 1 : index + 1;
+                if (newIndex < 0 || newIndex >= targetArray.length) return;
+
+                [targetArray[index], targetArray[newIndex]] = [targetArray[newIndex], targetArray[index]];
+                this.updateRouteDisplay();
+            }
+
+            updateRouteDisplay() {
+                this.updateCircularDisplay();
+                this.updateNormalDisplay();
+                this.updateAvailableStopsSelectors();
+            }
+
+            updateCircularDisplay() {
+                const container = document.getElementById('circularStopsContainer');
+                const stops = this.currentLineConfig.circularStops;
+                
+                if (stops.length === 0) {
+                    container.innerHTML = '<div style="text-align: center; color: #a0aec0; padding: 25px; font-size: 13px;">Selecciona paradas haciendo clic en el mapa o desde la lista</div>';
+                    return;
+                }
+
+                let html = '';
+                stops.forEach((stopId, index) => {
+                    const stop = this.stops.get(stopId);
+                    if (stop) {
+                        html += `
+                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px; border: 2px solid #e2e8f0; border-radius: 10px; margin-bottom: 8px; background: white; transition: all 0.3s;">
+                                <div style="display: flex; align-items: center;">
+                                    <span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: bold; margin-right: 12px; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);">${index + 1}</span>
+                                    <div>
+                                        <div style="font-weight: 700; font-size: 14px; color: #2d3748;">${stop.name}</div>
+                                        <div style="font-size: 11px; color: #718096; font-weight: 600;">C.P.: ${stop.code} | Zona ${stop.zone}</div>
+                                    </div>
+                                </div>
+                                <div style="display: flex; gap: 4px;">
+                                    ${index > 0 ? `<button onclick="editor.moveStopInRoute('circular', '${stopId}', 'up')" class="btn btn-small btn-success" style="padding: 3px 8px; font-size: 11px;">↑</button>` : ''}
+                                    ${index < stops.length - 1 ? `<button onclick="editor.moveStopInRoute('circular', '${stopId}', 'down')" class="btn btn-small btn-success" style="padding: 3px 8px; font-size: 11px;">↓</button>` : ''}
+                                    <button onclick="editor.removeStopFromRoute('circular', '${stopId}')" class="btn btn-small btn-danger" style="padding: 3px 8px; font-size: 11px;">🗑️</button>
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+
+                container.innerHTML = html;
+            }
+
+            updateNormalDisplay() {
+                this.updateDirectionDisplay('ida', 'idaStopsContainer', this.currentLineConfig.idaStops, '#4299e1');
+                this.updateDirectionDisplay('vuelta', 'vueltaStopsContainer', this.currentLineConfig.vueltaStops, '#ed8936');
+            }
+
+            updateDirectionDisplay(direction, containerId, stops, color) {
+                const container = document.getElementById(containerId);
+                
+                if (stops.length === 0) {
+                    container.innerHTML = `<div style="text-align: center; color: #a0aec0; padding: 20px; font-size: 12px;">Selecciona paradas para ${direction === 'ida' ? 'ida' : 'vuelta'}</div>`;
+                    return;
+                }
+
+                let html = '';
+                stops.forEach((stopId, index) => {
+                    const stop = this.stops.get(stopId);
+                    if (stop) {
+                        html += `
+                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px; border: 2px solid ${color}40; border-radius: 8px; margin-bottom: 5px; background: white; font-size: 12px;">
+                                <div style="display: flex; align-items: center;">
+                                    <span style="background: ${color}; color: white; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; margin-right: 10px; box-shadow: 0 2px 8px ${color}40;">${index + 1}</span>
+                                    <div>
+                                        <div style="font-weight: 700;">${stop.name}</div>
+                                        <div style="font-size: 10px; color: #718096;">C.P.: ${stop.code}</div>
+                                    </div>
+                                </div>
+                                <div style="display: flex; gap: 2px;">
+                                    ${index > 0 ? `<button onclick="editor.moveStopInRoute('${direction}', '${stopId}', 'up')" class="btn btn-small btn-success" style="padding: 2px 6px; font-size: 10px;">↑</button>` : ''}
+                                    ${index < stops.length - 1 ? `<button onclick="editor.moveStopInRoute('${direction}', '${stopId}', 'down')" class="btn btn-small btn-success" style="padding: 2px 6px; font-size: 10px;">↓</button>` : ''}
+                                    <button onclick="editor.removeStopFromRoute('${direction}', '${stopId}')" class="btn btn-small btn-danger" style="padding: 2px 6px; font-size: 10px;">🗑️</button>
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+
+                container.innerHTML = html;
+            }
+
+            updateAvailableStopsSelectors() {
+                const circularSelect = document.getElementById('availableStopsCircular');
+                const idaSelect = document.getElementById('availableStopsIda');
+                const vueltaSelect = document.getElementById('availableStopsVuelta');
+                
+                circularSelect.innerHTML = '<option value="">Añadir parada...</option>';
+                idaSelect.innerHTML = '<option value="">Añadir parada de ida...</option>';
+                vueltaSelect.innerHTML = '<option value="">Añadir parada de vuelta...</option>';
+                
+                this.stops.forEach(stop => {
+                    if (!this.currentLineConfig.circularStops.includes(stop.id)) {
+                        const option = document.createElement('option');
+                        option.value = stop.id;
+                        option.textContent = `${stop.name} (${stop.code})`;
+                        circularSelect.appendChild(option);
+                    }
+                    
+                    if (!this.currentLineConfig.idaStops.includes(stop.id)) {
+                        const option = document.createElement('option');
+                        option.value = stop.id;
+                        option.textContent = `${stop.name} (${stop.code})`;
+                        idaSelect.appendChild(option);
+                    }
+                    
+                    if (!this.currentLineConfig.vueltaStops.includes(stop.id)) {
+                        const option = document.createElement('option');
+                        option.value = stop.id;
+                        option.textContent = `${stop.name} (${stop.code})`;
+                        vueltaSelect.appendChild(option);
+                    }
+                });
+            }
+
+            clearLineConfiguration() {
+                this.currentLineConfig = {
+                    type: document.getElementById('lineType').value,
+                    circularStops: [],
+                    idaStops: [],
+                    vueltaStops: []
+                };
+                
+                document.getElementById('lineName').value = '';
+                document.getElementById('lineColor').value = '#667eea';
+                document.getElementById('lineFrequency').value = '15';
+                document.getElementById('busCapacity').value = '80';
+                
+                this.updateRouteDisplay();
+                this.updateSaveLineButton();
+            }
+
+            updateSaveLineButton() {
+                const name = document.getElementById('lineName').value.trim();
+                const lineType = this.currentLineConfig.type;
+                
+                let hasEnoughStops = false;
+                if (lineType === 'circular') {
+                    hasEnoughStops = this.currentLineConfig.circularStops.length >= 2;
+                } else if (lineType === 'normal') {
+                    hasEnoughStops = this.currentLineConfig.idaStops.length >= 2 && this.currentLineConfig.vueltaStops.length >= 2;
+                }
+                
+                document.getElementById('startDrawing').disabled = !name || !hasEnoughStops;
+                document.getElementById('autoRoute').disabled = !name || !hasEnoughStops;
+                document.getElementById('saveLine').disabled = !name || !hasEnoughStops;
+            }
+
+            startDrawing() {
+                this.showAlert('✏️ Dibuja la ruta de la línea en el mapa', 'info');
+            }
+
+            generateAutoRoute() {
+                const lineType = this.currentLineConfig.type;
+                let routeCoords = [];
+                
+                if (lineType === 'circular') {
+                    routeCoords = this.currentLineConfig.circularStops.map(stopId => {
+                        const stop = this.stops.get(stopId);
+                        return stop ? stop.coordinates : null;
+                    }).filter(coord => coord !== null);
+                    
+                    if (routeCoords.length > 0) {
+                        routeCoords.push(routeCoords[0]);
+                    }
+                } else if (lineType === 'normal') {
+                    const idaCoords = this.currentLineConfig.idaStops.map(stopId => {
+                        const stop = this.stops.get(stopId);
+                        return stop ? stop.coordinates : null;
+                    }).filter(coord => coord !== null);
+                    
+                    const vueltaCoords = this.currentLineConfig.vueltaStops.map(stopId => {
+                        const stop = this.stops.get(stopId);
+                        return stop ? stop.coordinates : null;
+                    }).filter(coord => coord !== null);
+                    
+                    routeCoords = [...idaCoords, ...vueltaCoords];
+                }
+
+                if (routeCoords.length >= 2) {
+                    const color = document.getElementById('lineColor').value;
+                    const polyline = L.polyline(routeCoords, {
+                        color: color,
+                        weight: 5,
+                        opacity: 0.8
+                    });
+                    
+                    this.drawnItems.addLayer(polyline);
+                    this.currentLine = polyline;
+                    this.map.fitBounds(polyline.getBounds(), { padding: [50, 50] });
+                    this.showAlert('✓ Ruta generada automáticamente', 'success');
+                }
+            }
+
+            onDrawCreated(e) {
+                const layer = e.layer;
+                this.drawnItems.addLayer(layer);
+                this.currentLine = layer;
+                this.updateSaveLineButton();
+                this.showAlert('✓ Ruta dibujada. Ahora guarda la línea', 'success');
+            }
+
+            saveLine() {
+                const name = document.getElementById('lineName').value.trim();
+                const color = document.getElementById('lineColor').value;
+                const lineType = this.currentLineConfig.type;
+                const category = document.getElementById('lineCategory').value;
+                const frequency = parseInt(document.getElementById('lineFrequency').value);
+                const capacity = parseInt(document.getElementById('busCapacity').value);
+                
+                if (!name) return;
+
+                let stopIds = [];
+                let totalStops = 0;
+                
+                if (lineType === 'circular') {
+                    if (this.currentLineConfig.circularStops.length < 2) return;
+                    stopIds = this.currentLineConfig.circularStops;
+                    totalStops = stopIds.length;
+                } else if (lineType === 'normal') {
+                    if (this.currentLineConfig.idaStops.length < 2 || this.currentLineConfig.vueltaStops.length < 2) return;
+                    stopIds = [...this.currentLineConfig.idaStops, ...this.currentLineConfig.vueltaStops];
+                    totalStops = this.currentLineConfig.idaStops.length + this.currentLineConfig.vueltaStops.length;
+                }
+
+                const lineId = `line_${Date.now()}`;
+
+                let routeCoords = [];
+                if (lineType === 'circular') {
+                    routeCoords = this.currentLineConfig.circularStops.map(stopId => {
+                        const stop = this.stops.get(stopId);
+                        return stop ? stop.coordinates : null;
+                    }).filter(coord => coord !== null);
+                    
+                    if (routeCoords.length > 0) {
+                        routeCoords.push(routeCoords[0]);
+                    }
+                } else if (lineType === 'normal') {
+                    const idaCoords = this.currentLineConfig.idaStops.map(stopId => {
+                        const stop = this.stops.get(stopId);
+                        return stop ? stop.coordinates : null;
+                    }).filter(coord => coord !== null);
+                    
+                    const vueltaCoords = this.currentLineConfig.vueltaStops.map(stopId => {
+                        const stop = this.stops.get(stopId);
+                        return stop ? stop.coordinates : null;
+                    }).filter(coord => coord !== null);
+                    
+                    routeCoords = [...idaCoords, ...vueltaCoords];
+                }
+
+                let polyline = null;
+                if (this.currentLine) {
+                    this.currentLine.setStyle({
+                        color: color,
+                        weight: 5,
+                        opacity: 0.8
+                    });
+                    polyline = this.currentLine;
+                } else if (routeCoords.length >= 2) {
+                    polyline = L.polyline(routeCoords, {
+                        color: color,
+                        weight: 5,
+                        opacity: 0.8
+                    });
+                    this.drawnItems.addLayer(polyline);
+                }
+
+                if (polyline) {
+                    const typeText = lineType === 'circular' ? '🔄 Circular' : '↔️ Ida y Vuelta';
+                    const categoryText = this.getLineCategoryName(category);
+                    polyline.bindPopup(`
+                        <strong style="color: ${color};">Línea ${name}</strong><br>
+                        ${typeText}<br>
+                        ${categoryText}<br>
+                        <strong>Frecuencia:</strong> ${frequency} min<br>
+                        <strong>Paradas:</strong> ${totalStops}
+                    `);
+
+                    const distance = this.calculateRouteDistance(routeCoords);
+
+                    this.lines.set(lineId, {
+                        id: lineId,
+                        name: name,
+                        color: color,
+                        type: lineType,
+                        category: category,
+                        frequency: frequency,
+                        capacity: capacity,
+                        stops: stopIds,
+                        circularStops: lineType === 'circular' ? this.currentLineConfig.circularStops : [],
+                        idaStops: lineType === 'normal' ? this.currentLineConfig.idaStops : [],
+                        vueltaStops: lineType === 'normal' ? this.currentLineConfig.vueltaStops : [],
+                        route: polyline,
+                        distance: distance,
+                        trips: 0,
+                        totalPassengers: 0,
+                        delays: 0,
+                        schedules: {
+                            laborables: [],
+                            sabados: [],
+                            domingos: []
+                        }
+                    });
+                }
+
+                this.clearLineConfiguration();
+                this.currentLine = null;
+                
+                this.updateUI();
+                this.showAlert(`✅ Línea "${name}" guardada correctamente`, 'success');
+            }
+
+            getLineCategoryName(category) {
+                const categories = {
+                    urban: '🏙️ Urbana',
+                    interurban: '🌍 Interurbana',
+                    express: '⚡ Exprés',
+                    night: '🌙 Nocturna'
+                };
+                return categories[category] || category;
+            }
+
+            calculateRouteDistance(coords) {
+                let distance = 0;
+                for (let i = 0; i < coords.length - 1; i++) {
+                    const from = L.latLng(coords[i]);
+                    const to = L.latLng(coords[i + 1]);
+                    distance += from.distanceTo(to);
+                }
+                return (distance / 1000).toFixed(2);
+            }
+
+            deleteLine(lineId) {
+                const line = this.lines.get(lineId);
+                if (line) {
+                    this.drawnItems.removeLayer(line.route);
+                    this.lines.delete(lineId);
+                    this.updateUI();
+                    this.showAlert(`🗑️ Línea "${line.name}" eliminada`, 'info');
+                }
+            }
+
+            // ============= GESTIÓN DE HORARIOS =============
+            
+            openScheduleModal() {
+                if (this.lines.size === 0) {
+                    this.showAlert('⚠️ Crea al menos una línea primero', 'warning');
+                    return;
+                }
+                
+                const select = document.getElementById('scheduleLineSelect');
+                select.innerHTML = '<option value="">Selecciona una línea</option>';
+                
+                this.lines.forEach(line => {
+                    const option = document.createElement('option');
+                    option.value = line.id;
+                    option.textContent = `Línea ${line.name}`;
+                    select.appendChild(option);
+                });
+                
+                document.getElementById('scheduleModal').style.display = 'block';
+                this.updateSchedulesList();
+            }
+            
+            closeScheduleModal() {
+                document.getElementById('scheduleModal').style.display = 'none';
+            }
+            
+            addSchedule() {
+                const lineId = document.getElementById('scheduleLineSelect').value;
+                const dayType = document.getElementById('scheduleDayType').value;
+                const time = document.getElementById('scheduleTime').value;
+                
+                if (!lineId) {
+                    this.showAlert('⚠️ Selecciona una línea', 'warning');
+                    return;
+                }
+                
+                if (!time) {
+                    this.showAlert('⚠️ Selecciona una hora', 'warning');
+                    return;
+                }
+                
+                const line = this.lines.get(lineId);
+                if (!line) return;
+                
+                if (!line.schedules[dayType].includes(time)) {
+                    line.schedules[dayType].push(time);
+                    line.schedules[dayType].sort();
+                    this.updateSchedulesList();
+                    this.updateScheduleSummary();
+                    document.getElementById('scheduleTime').value = '';
+                    this.showAlert(`✓ Horario ${time} añadido`, 'success');
+                } else {
+                    this.showAlert('⚠️ Este horario ya existe', 'warning');
+                }
+            }
+            
+            addQuickSchedule(time) {
+                document.getElementById('scheduleTime').value = time;
+                this.addSchedule();
+            }
+            
+            removeSchedule(lineId, dayType, time) {
+                const line = this.lines.get(lineId);
+                if (!line) return;
+                
+                const index = line.schedules[dayType].indexOf(time);
+                if (index > -1) {
+                    line.schedules[dayType].splice(index, 1);
+                    this.updateSchedulesList();
+                    this.updateScheduleSummary();
+                    this.showAlert(`🗑️ Horario ${time} eliminado`, 'info');
+                }
+            }
+            
+            generateAutomaticSchedules() {
+                const lineId = document.getElementById('scheduleLineSelect').value;
+                const dayType = document.getElementById('scheduleDayType').value;
+                const startTime = document.getElementById('autoScheduleStart').value;
+                const endTime = document.getElementById('autoScheduleEnd').value;
+                const interval = parseInt(document.getElementById('autoScheduleInterval').value);
+                
+                if (!lineId) {
+                    this.showAlert('⚠️ Selecciona una línea', 'warning');
+                    return;
+                }
+                
+                if (!startTime || !endTime) {
+                    this.showAlert('⚠️ Selecciona hora inicio y fin', 'warning');
+                    return;
+                }
+                
+                const line = this.lines.get(lineId);
+                if (!line) return;
+                
+                const [startHour, startMin] = startTime.split(':').map(Number);
+                const [endHour, endMin] = endTime.split(':').map(Number);
+                
+                let currentTime = startHour * 60 + startMin;
+                const endTimeMinutes = endHour * 60 + endMin;
+                
+                const newSchedules = [];
+                
+                while (currentTime <= endTimeMinutes) {
+                    const hours = Math.floor(currentTime / 60);
+                    const minutes = currentTime % 60;
+                    const timeStr = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+                    
+                    if (!line.schedules[dayType].includes(timeStr)) {
+                        newSchedules.push(timeStr);
+                    }
+                    
+                    currentTime += interval;
+                }
+                
+                line.schedules[dayType].push(...newSchedules);
+                line.schedules[dayType].sort();
+                
+                this.updateSchedulesList();
+                this.updateScheduleSummary();
+                this.showAlert(`✅ ${newSchedules.length} horarios generados automáticamente`, 'success');
+            }
+            
+            updateSchedulesList() {
+                const lineId = document.getElementById('scheduleLineSelect').value;
+                const dayType = document.getElementById('scheduleDayType').value;
+                const container = document.getElementById('schedulesList');
+                
+                if (!lineId) {
+                    container.innerHTML = '<div style="text-align: center; color: #a0aec0; padding: 30px;">Selecciona una línea</div>';
+                    return;
+                }
+                
+                const line = this.lines.get(lineId);
+                if (!line) return;
+                
+                const schedules = line.schedules[dayType] || [];
+                
+                if (schedules.length === 0) {
+                    container.innerHTML = '<div style="text-align: center; color: #a0aec0; padding: 30px;">No hay horarios configurados</div>';
+                    return;
+                }
+                
+                container.innerHTML = schedules.map(time => `
+                    <span class="schedule-time">
+                        🕒 ${time}
+                        <button onclick="editor.removeSchedule('${lineId}', '${dayType}', '${time}')">×</button>
+                    </span>
+                `).join('');
+            }
+            
+            updateScheduleSummary() {
+                const container = document.getElementById('scheduleSummary');
+                
+                if (this.lines.size === 0) {
+                    container.innerHTML = '<div style="color: #a0aec0;">No hay líneas con horarios</div>';
+                    return;
+                }
+                
+                let html = '<div style="font-weight: 700; margin-bottom: 10px; color: #667eea;">Resumen de Horarios:</div>';
+                
+                this.lines.forEach(line => {
+                    const totalLaborables = line.schedules.laborables.length;
+                    const totalSabados = line.schedules.sabados.length;
+                    const totalDomingos = line.schedules.domingos.length;
+                    const total = totalLaborables + totalSabados + totalDomingos;
+                    
+                    if (total > 0) {
+                        html += `
+                            <div style="padding: 8px; background: rgba(102, 126, 234, 0.08); border-radius: 8px; margin-bottom: 8px;">
+                                <strong>Línea ${line.name}:</strong> ${total} horarios
+                                (L-V: ${totalLaborables}, Sáb: ${totalSabados}, Dom: ${totalDomingos})
+                            </div>
+                        `;
+                    }
+                });
+                
+                if (html === '<div style="font-weight: 700; margin-bottom: 10px; color: #667eea;">Resumen de Horarios:</div>') {
+                    html += '<div style="color: #a0aec0; padding: 10px;">Aún no has configurado horarios</div>';
+                }
+                
+                container.innerHTML = html;
+            }
+
+            // ============= SIMULACIÓN EN TIEMPO REAL =============
+            
+            getCurrentDayType() {
+                const dayOfWeek = this.simulationTime.getDay();
+                
+                if (dayOfWeek >= 1 && dayOfWeek <= 5) return 'laborables';
+                else if (dayOfWeek === 6) return 'sabados';
+                else return 'domingos';
+            }
+
+            updateCurrentDayIndicator() {
+                const currentDayType = this.getCurrentDayType();
+                const dayTypeNames = {
+                    laborables: 'Laborable (L-V)',
+                    sabados: 'Sábado',
+                    domingos: 'Domingo/Festivo'
+                };
+                
+                const elem = document.getElementById('currentDayType');
+                if (elem) elem.textContent = dayTypeNames[currentDayType];
+            }
+            
+            startSimulation() {
+                if (this.lines.size === 0) {
+                    this.showAlert('⚠️ Crea al menos una línea primero', 'warning');
+                    return;
+                }
+                
+                // Verificar que hay horarios configurados
+                let hasSchedules = false;
+                this.lines.forEach(line => {
+                    const dayType = this.getCurrentDayType();
+                    if (line.schedules[dayType] && line.schedules[dayType].length > 0) {
+                        hasSchedules = true;
+                    }
+                });
+                
+                if (!hasSchedules) {
+                    this.showAlert('⚠️ Configura horarios para al menos una línea', 'warning');
+                    return;
+                }
+                
+                const startTime = document.getElementById('startTime').value;
+                const [hours, minutes] = startTime.split(':').map(Number);
+                
+                this.simulationTime = new Date();
+                this.simulationTime.setHours(hours, minutes, 0, 0);
+                
+                this.simulationRunning = true;
+                this.simulationPaused = false;
+                
+                document.getElementById('startSimulation').disabled = true;
+                document.getElementById('pauseSimulation').disabled = false;
+                document.getElementById('stopSimulation').disabled = false;
+                
+                this.updateCurrentDayIndicator();
+                this.runSimulation();
+                
+                this.showAlert('▶️ Simulación iniciada', 'success');
+            }
+            
+            pauseSimulation() {
+                this.simulationPaused = !this.simulationPaused;
+                const btn = document.getElementById('pauseSimulation');
+                btn.textContent = this.simulationPaused ? '▶️ Reanudar' : '⏸️ Pausar';
+                this.showAlert(this.simulationPaused ? '⏸️ Simulación pausada' : '▶️ Simulación reanudada', 'info');
+            }
+            
+            stopSimulation() {
+                this.simulationRunning = false;
+                this.simulationPaused = false;
+                
+                if (this.simulationInterval) {
+                    clearInterval(this.simulationInterval);
+                    this.simulationInterval = null;
+                }
+                
+                // Limpiar buses del mapa
+                this.buses.forEach(bus => {
+                    if (bus.marker) {
+                        this.map.removeLayer(bus.marker);
+                    }
+                });
+                this.buses.clear();
+                
+                document.getElementById('startSimulation').disabled = false;
+                document.getElementById('pauseSimulation').disabled = true;
+                document.getElementById('stopSimulation').disabled = true;
+                document.getElementById('pauseSimulation').textContent = '⏸️ Pausar';
+                
+                this.updateStats();
+                this.showAlert('⏹️ Simulación detenida', 'info');
+            }
+            
+            resetSimulation() {
+                this.stopSimulation();
+                
+                this.stats = {
+                    totalPassengers: 0,
+                    totalTrips: 0,
+                    totalDistance: 0,
+                    delayedBuses: 0,
+                    stopUsage: new Map()
+                };
+                
+                this.lines.forEach(line => {
+                    line.trips = 0;
+                    line.totalPassengers = 0;
+                    line.delays = 0;
+                });
+                
+                this.updateStats();
+                this.showAlert('🔄 Simulación reiniciada', 'info');
+            }
+            
+            runSimulation() {
+                this.simulationInterval = setInterval(() => {
+                    if (!this.simulationRunning || this.simulationPaused) return;
+                    
+                    // Avanzar tiempo
+                    this.simulationTime.setSeconds(this.simulationTime.getSeconds() + this.simulationSpeed);
+                    
+                    // Actualizar reloj
+                    this.updateSimulationClock();
+                    
+                    // Verificar si hay buses que deban salir
+                    this.checkBusDepartures();
+                    
+                    // Mover buses existentes
+                    this.moveBuses();
+                    
+                    // Actualizar estadísticas
+                    this.updateStats();
+                    
+                }, 1000);
+            }
+            
+            updateSimulationClock() {
+                const hours = this.simulationTime.getHours().toString().padStart(2, '0');
+                const minutes = this.simulationTime.getMinutes().toString().padStart(2, '0');
+                const seconds = this.simulationTime.getSeconds().toString().padStart(2, '0');
+                
+                document.getElementById('simulationClock').textContent = `${hours}:${minutes}:${seconds}`;
+            }
+            
+            checkBusDepartures() {
+                const currentTime = `${this.simulationTime.getHours().toString().padStart(2, '0')}:${this.simulationTime.getMinutes().toString().padStart(2, '0')}`;
+                const dayType = this.getCurrentDayType();
+                
+                this.lines.forEach(line => {
+                    const schedules = line.schedules[dayType] || [];
+                    
+                    if (schedules.includes(currentTime) && this.simulationTime.getSeconds() === 0) {
+                        this.createBus(line);
+                    }
+                });
+            }
+            
+            createBus(line) {
+                const busId = `bus_${Date.now()}_${Math.random()}`;
+                
+                // Determinar paradas del recorrido
+                let stops = [];
+                if (line.type === 'circular') {
+                    stops = [...line.circularStops];
+                } else {
+                    // Para ida/vuelta, alternar dirección
+                    const useIda = Math.random() > 0.5;
+                    stops = useIda ? [...line.idaStops] : [...line.vueltaStops];
+                }
+                
+                if (stops.length === 0) return;
+                
+                const firstStop = this.stops.get(stops[0]);
+                if (!firstStop) return;
+                
+                const busMarker = L.marker(firstStop.coordinates, {
+                    icon: L.divIcon({
+                        html: `<div style="background: ${line.color}; width: 26px; height: 26px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 12px rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; font-size: 14px; animation: busMove 1s ease-in-out infinite;">🚌</div>`,
+                        className: 'bus-marker',
+                        iconSize: [26, 26],
+                        iconAnchor: [13, 13]
+                    })
+                }).addTo(this.map);
+                
+                const passengers = Math.floor(Math.random() * 30) + 5;
+                
+                busMarker.bindPopup(`
+                    <strong style="color: ${line.color};">Bus Línea ${line.name}</strong><br>
+                    Pasajeros: ${passengers}/${line.capacity}<br>
+                    Próxima parada: ${firstStop.name}
+                `);
+                
+                this.buses.set(busId, {
+                    id: busId,
+                    lineId: line.id,
+                    marker: busMarker,
+                    stops: stops,
+                    currentStopIndex: 0,
+                    passengers: passengers,
+                    departureTime: new Date(this.simulationTime),
+                    nextStopArrival: new Date(this.simulationTime.getTime() + 120000) // 2 min hasta próxima parada
+                });
+                
+                line.trips++;
+            }
+            
+            moveBuses() {
+                this.buses.forEach((bus, busId) => {
+                    if (this.simulationTime >= bus.nextStopArrival) {
+                        // Llegar a la siguiente parada
+                        bus.currentStopIndex++;
+                        
+                        if (bus.currentStopIndex >= bus.stops.length) {
+                            // Fin del recorrido
+                            this.map.removeLayer(bus.marker);
+                            this.buses.delete(busId);
+                            
+                            const line = this.lines.get(bus.lineId);
+                            if (line) {
+                                line.totalPassengers += bus.passengers;
+                                this.stats.totalPassengers += bus.passengers;
+                            }
+                            
+                            return;
+                        }
+                        
+                        const nextStop = this.stops.get(bus.stops[bus.currentStopIndex]);
+                        if (nextStop) {
+                            // Mover marcador
+                            bus.marker.setLatLng(nextStop.coordinates);
+                            
+                            // Simular subida/bajada de pasajeros
+                            const change = Math.floor(Math.random() * 11) - 5;
+                            bus.passengers = Math.max(0, Math.min(80, bus.passengers + change));
+                            
+                            // Actualizar popup
+                            const line = this.lines.get(bus.lineId);
+                            bus.marker.setPopupContent(`
+                                <strong style="color: ${line.color};">Bus Línea ${line.name}</strong><br>
+                                Pasajeros: ${bus.passengers}/${line.capacity}<br>
+                                En: ${nextStop.name}
+                            `);
+                            
+                            // Programar próxima parada (2-3 minutos)
+                            const timeToNext = (Math.random() * 60000) + 120000;
+                            bus.nextStopArrival = new Date(this.simulationTime.getTime() + timeToNext);
+                            
+                            // Registrar uso de parada
+                            nextStop.usage = (nextStop.usage || 0) + 1;
+                        }
+                    }
+                });
+            }
+            
+            updateStats() {
+                document.getElementById('activeBuses').textContent = this.buses.size;
+                document.getElementById('totalPassengers').textContent = this.stats.totalPassengers;
+                
+                // Ocupación promedio
+                let totalOccupancy = 0;
+                let busCount = 0;
+                this.buses.forEach(bus => {
+                    const line = this.lines.get(bus.lineId);
+                    if (line) {
+                        totalOccupancy += (bus.passengers / line.capacity) * 100;
+                        busCount++;
+                    }
+                });
+                const avgOccupancy = busCount > 0 ? Math.round(totalOccupancy / busCount) : 0;
+                document.getElementById('avgOccupancy').textContent = `${avgOccupancy}%`;
+                
+                // Buses retrasados (simulado)
+                const delayed = Math.floor(this.buses.size * 0.1);
+                document.getElementById('delayedBuses').textContent = delayed;
+            }
+
+            // Analytics
+            initCharts() {
+                const ctx = document.getElementById('lineChart');
+                if (!ctx) return;
+                
+                this.chart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00'],
+                        datasets: [{
+                            label: 'Pasajeros por hora',
+                            data: [12, 8, 45, 120, 85, 70, 135, 65],
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            }
+
+            updateAnalytics() {
+                document.getElementById('linePerformance').innerHTML = '<div style="text-align: center; color: #a0aec0; padding: 30px;">Inicia una simulación para ver estadísticas</div>';
+                document.getElementById('topStops').innerHTML = '<div style="text-align: center; color: #a0aec0; padding: 30px;">Sin datos todavía</div>';
+            }
+
+            // Data management
+            updateUI() {
+                this.updateStopsList();
+                this.updateLinesList();
+                this.updateLineStopsSelect();
+                this.updateCounters();
+                this.updateScheduleSummary();
+            }
+
+            updateStopsList(stopsToShow = null) {
+                const container = document.getElementById('stopsList');
+                const stops = stopsToShow || Array.from(this.stops.values());
+                
+                if (stops.length === 0) {
+                    container.innerHTML = '<div style="text-align: center; color: #a0aec0; padding: 35px; font-size: 14px;"><div style="font-size: 48px; margin-bottom: 10px;">🚏</div>Haz clic en el mapa para crear tu primera parada</div>';
+                    return;
+                }
+
+                container.innerHTML = stops.map(stop => {
+                    const facilitiesHTML = stop.facilities.length > 0 ? 
+                        `<div class="stop-facilities">${stop.facilities.map(f => `<span class="facility-icon">${this.getFacilitiesIcons([f])}</span>`).join('')}</div>` : '';
+                    
+                    return `
+                        <div class="stop-item">
+                            <div class="stop-info">
+                                <div class="stop-name">${stop.name}</div>
+                                <div class="stop-code">C.P.: ${stop.code} | Zona ${stop.zone}</div>
+                                <div class="stop-coords">${this.getStopTypeName(stop.type)} | Cap: ${stop.capacity} personas</div>
+                                ${facilitiesHTML}
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 6px;">
+                                <button class="btn btn-small btn-info" onclick="editor.map.setView([${stop.coordinates}], 16)">📍</button>
+                                <button class="btn btn-small btn-danger" onclick="editor.deleteStop('${stop.id}')">🗑️</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            updateLinesList() {
+                const container = document.getElementById('linesList');
+                
+                if (this.lines.size === 0) {
+                    container.innerHTML = '<div style="text-align: center; color: #a0aec0; padding: 35px; font-size: 14px;"><div style="font-size: 48px; margin-bottom: 10px;">🚌</div>No hay líneas creadas todavía</div>';
+                    return;
+                }
+
+                container.innerHTML = Array.from(this.lines.values()).map(line => {
+                    const typeIcon = line.type === 'circular' ? '🔄' : '↔️';
+                    const categoryIcon = this.getLineCategoryName(line.category);
+                    
+                    let stopsInfo = '';
+                    if (line.type === 'circular') {
+                        stopsInfo = `${line.circularStops?.length || line.stops.length} paradas`;
+                    } else if (line.type === 'normal') {
+                        const idaCount = line.idaStops?.length || 0;
+                        const vueltaCount = line.vueltaStops?.length || 0;
+                        stopsInfo = `${idaCount} ida + ${vueltaCount} vuelta`;
+                    }
+                    
+                    return `
+                        <div class="line-item">
+                            <div class="line-color" style="background-color: ${line.color}"></div>
+                            <div class="line-info">
+                                <div class="line-name">${typeIcon} Línea ${line.name}</div>
+                                <div class="line-details">
+                                    ${categoryIcon} | ${stopsInfo} | ${line.distance} km<br>
+                                    Frec: ${line.frequency} min | Cap: ${line.capacity} pas.
+                                </div>
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 6px;">
+                                <button class="btn btn-small btn-info" onclick="editor.map.fitBounds(editor.lines.get('${line.id}').route.getBounds())">👁️</button>
+                                <button class="btn btn-small btn-danger" onclick="editor.deleteLine('${line.id}')">🗑️</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            updateLineStopsSelect() {
+                this.updateAvailableStopsSelectors();
+            }
+
+            updateCounters() {
+                document.getElementById('stopsCount').textContent = this.stops.size;
+                document.getElementById('linesCount').textContent = this.lines.size;
+            }
+
+            // Cloud & Export
+            prepareDataForExport() {
+                return {
+                    version: '4.0',
+                    timestamp: new Date().toISOString(),
+                    stops: Array.from(this.stops.values()).map(stop => ({
+                        id: stop.id,
+                        name: stop.name,
+                        code: stop.code,
+                        zone: stop.zone,
+                        type: stop.type,
+                        capacity: stop.capacity,
+                        facilities: stop.facilities,
+                        coordinates: stop.coordinates
+                    })),
+                    lines: Array.from(this.lines.values()).map(line => ({
+                        id: line.id,
+                        name: line.name,
+                        color: line.color,
+                        type: line.type,
+                        category: line.category,
+                        frequency: line.frequency,
+                        capacity: line.capacity,
+                        stops: line.stops,
+                        circularStops: line.circularStops,
+                        idaStops: line.idaStops,
+                        vueltaStops: line.vueltaStops,
+                        distance: line.distance,
+                        schedules: line.schedules,
+                        route: line.route.getLatLngs().map(latlng => [latlng.lat, latlng.lng])
+                    }))
+                };
+            }
+
+            async loadDataFromObject(data) {
+                this.stops.forEach(stop => this.map.removeLayer(stop.marker));
+                this.lines.forEach(line => this.drawnItems.removeLayer(line.route));
+                this.stops.clear();
+                this.lines.clear();
+
+                data.stops.forEach(stopData => {
+                    const marker = L.marker(stopData.coordinates, {
+                        icon: L.icon({
+                            iconUrl: 'data:image/svg+xml;base64,' + btoa(`
+                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="48" viewBox="0 0 32 48">
+                                    <defs>
+                                        <linearGradient id="stopGrad${stopData.id}" x1="0%" y1="0%" x2="0%" y2="100%">
+                                            <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+                                            <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+                                        </linearGradient>
+                                        <filter id="shadow${stopData.id}">
+                                            <feDropShadow dx="0" dy="3" stdDeviation="4" flood-opacity="0.5"/>
+                                        </filter>
+                                    </defs>
+                                    <path fill="url(#stopGrad${stopData.id})" stroke="#fff" stroke-width="2" d="M16 0C8 0 2 6 2 15c0 15 14 33 14 33s14-18 14-33c0-9-6-15-14-15z" filter="url(#shadow${stopData.id})"/>
+                                    <circle fill="#fff" cx="16" cy="15" r="9"/>
+                                    <text x="16" y="19" text-anchor="middle" fill="#667eea" font-size="9" font-weight="bold">${stopData.code}</text>
+                                </svg>
+                            `),
+                            iconSize: [32, 48],
+                            iconAnchor: [16, 48]
+                        })
+                    }).addTo(this.map);
+
+                    marker.bindPopup(`
+                        <strong style="color: #667eea;">${stopData.name}</strong><br>
+                        <strong>C.P.:</strong> ${stopData.code}<br>
+                        <strong>Zona:</strong> ${stopData.zone || 'A'}
+                    `);
+
+                    this.stops.set(stopData.id, {
+                        id: stopData.id,
+                        name: stopData.name,
+                        code: stopData.code,
+                        zone: stopData.zone || 'A',
+                        type: stopData.type || 'standard',
+                        capacity: stopData.capacity || 15,
+                        facilities: stopData.facilities || [],
+                        coordinates: stopData.coordinates,
+                        marker: marker,
+                        usage: 0
+                    });
+                });
+
+                data.lines.forEach(lineData => {
+                    const polyline = L.polyline(lineData.route, {
+                        color: lineData.color,
+                        weight: 5,
+                        opacity: 0.8
+                    });
+                    
+                    this.drawnItems.addLayer(polyline);
+                    polyline.bindPopup(`<strong style="color: ${lineData.color};">Línea ${lineData.name}</strong><br>${lineData.stops.length} paradas`);
+
+                    this.lines.set(lineData.id, {
+                        id: lineData.id,
+                        name: lineData.name,
+                        color: lineData.color,
+                        type: lineData.type || 'circular',
+                        category: lineData.category || 'urban',
+                        frequency: lineData.frequency || 15,
+                        capacity: lineData.capacity || 80,
+                        stops: lineData.stops,
+                        circularStops: lineData.circularStops || [],
+                        idaStops: lineData.idaStops || [],
+                        vueltaStops: lineData.vueltaStops || [],
+                        route: polyline,
+                        distance: lineData.distance || '0',
+                        trips: 0,
+                        totalPassengers: 0,
+                        delays: 0,
+                        schedules: lineData.schedules || {
+                            laborables: [],
+                            sabados: [],
+                            domingos: []
+                        }
+                    });
+                });
+
+                this.updateUI();
+            }
+
+            exportData() {
+                const data = this.prepareDataForExport();
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `vitrasa_pro_${new Date().toISOString().split('T')[0]}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                this.showAlert('📥 Datos exportados correctamente', 'success');
+            }
+
+            async importData(file) {
+                if (!file) return;
+                try {
+                    const text = await file.text();
+                    const data = JSON.parse(text);
+                    await this.loadDataFromObject(data);
+                    this.showAlert('📤 Datos importados correctamente', 'success');
+                } catch (error) {
+                    this.showAlert('❌ Error al importar datos', 'error');
+                    console.error(error);
+                }
+            }
+
+            async saveToCloud() {
+                const projectId = document.getElementById('projectId').value.trim();
+                if (!projectId) {
+                    this.showAlert('❌ Introduce un ID de proyecto', 'error');
+                    return;
+                }
+
+                const data = this.prepareDataForExport();
+                
+                try {
+                    const cloudKey = `vitrasa_pro_${projectId}`;
+                    localStorage.setItem(cloudKey, JSON.stringify({
+                        ...data,
+                        lastModified: new Date().toISOString(),
+                        projectId: projectId
+                    }));
+                    
+                    this.showAlert(`☁️ Datos guardados: ${projectId}`, 'success');
+                } catch (error) {
+                    this.showAlert('❌ Error al guardar', 'error');
+                    console.error(error);
+                }
+            }
+
+            async loadFromCloud() {
+                const projectId = document.getElementById('projectId').value.trim();
+                if (!projectId) {
+                    this.showAlert('❌ Introduce un ID de proyecto', 'error');
+                    return;
+                }
+
+                try {
+                    const cloudKey = `vitrasa_pro_${projectId}`;
+                    const cloudData = localStorage.getItem(cloudKey);
+                    
+                    if (!cloudData) {
+                        this.showAlert('❌ No se encontraron datos', 'error');
+                        return;
+                    }
+
+                    const data = JSON.parse(cloudData);
+                    await this.loadDataFromObject(data);
+                    
+                    const lastModified = new Date(data.lastModified).toLocaleString('es-ES');
+                    this.showAlert(`📥 Datos cargados (${lastModified})`, 'success');
+                } catch (error) {
+                    this.showAlert('❌ Error al cargar', 'error');
+                    console.error(error);
+                }
+            }
+
+            clearAllData() {
+                const confirmDiv = document.createElement('div');
+                confirmDiv.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 40px; border-radius: 18px; box-shadow: 0 25px 70px rgba(0,0,0,0.5); z-index: 10001; text-align: center; max-width: 400px;';
+                confirmDiv.innerHTML = `
+                    <h3 style="margin: 0 0 20px 0; color: #f56565; font-size: 1.5rem;">⚠️ ¿Borrar todos los datos?</h3>
+                    <p style="margin: 0 0 25px 0; color: #718096; line-height: 1.6;">Esta acción no se puede deshacer. Se eliminarán todas las paradas, líneas y configuraciones.</p>
+                    <div style="display: flex; gap: 12px; justify-content: center;">
+                        <button id="confirmDelete" class="btn btn-danger">Sí, borrar todo</button>
+                        <button id="cancelDelete" class="btn">Cancelar</button>
+                    </div>
+                `;
+                document.body.appendChild(confirmDiv);
+
+                document.getElementById('confirmDelete').onclick = () => {
+                    this.stops.forEach(stop => this.map.removeLayer(stop.marker));
+                    this.lines.forEach(line => this.drawnItems.removeLayer(line.route));
+                    
+                    this.stops.clear();
+                    this.lines.clear();
+                    
+                    this.updateUI();
+                    document.body.removeChild(confirmDiv);
+                    this.showAlert('🗑️ Todos los datos eliminados', 'info');
+                };
+
+                document.getElementById('cancelDelete').onclick = () => {
+                    document.body.removeChild(confirmDiv);
+                };
+            }
+
+            exportReport() {
+                const report = {
+                    fecha: new Date().toLocaleString('es-ES'),
+                    resumen: {
+                        totalParadas: this.stops.size,
+                        totalLineas: this.lines.size,
+                        totalPasajeros: this.stats.totalPassengers
+                    },
+                    lineas: Array.from(this.lines.values()).map(line => ({
+                        nombre: line.name,
+                        tipo: line.type,
+                        categoria: line.category,
+                        distancia: line.distance,
+                        viajes: line.trips,
+                        pasajeros: line.totalPassengers
+                    }))
+                };
+
+                const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `informe_vitrasa_${new Date().toISOString().split('T')[0]}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+
+                this.showAlert('📄 Informe exportado', 'success');
+            }
+
+            // Map controls
+            centerMap() {
+                if (this.stops.size > 0) {
+                    const bounds = L.latLngBounds(Array.from(this.stops.values()).map(s => s.coordinates));
+                    this.map.fitBounds(bounds, { padding: [50, 50] });
+                } else {
+                    this.map.setView([42.2406, -8.7207], 13);
+                }
+            }
+
+            showAllLines() {
+                if (this.lines.size > 0) {
+                    const allBounds = [];
+                    this.lines.forEach(line => {
+                        allBounds.push(...line.route.getLatLngs());
+                    });
+                    const bounds = L.latLngBounds(allBounds);
+                    this.map.fitBounds(bounds, { padding: [50, 50] });
+                } else {
+                    this.showAlert('ℹ️ No hay líneas para mostrar', 'info');
+                }
+            }
+
+            toggleHeatmap() {
+                this.showAlert('🔥 Mapa de calor próximamente', 'info');
+            }
+
+            showAlert(message, type) {
+                const alert = document.getElementById('alert');
+                alert.textContent = message;
+                alert.className = `alert ${type} show`;
+                
+                setTimeout(() => {
+                    alert.classList.remove('show');
+                }, 3500);
+            }
+        }
+
+        let editor;
+        document.addEventListener('DOMContentLoaded', () => {
+            editor = new VitrasaProEditor();
+        });
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c08d09157eecfec',t:'MTc2ODg1MTc0MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
